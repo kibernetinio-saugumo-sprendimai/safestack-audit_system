@@ -39,7 +39,10 @@ def check_airgap_violation(raw: str) -> bool:
     for match in re.findall(r"[a-z][a-z0-9+.-]*://[^\s\"'<>]+", raw, re.I):
         try:
             parsed = urlsplit(match.rstrip(".,;)}"))
+            scheme = parsed.scheme.lower()
             host = parsed.hostname
+            if scheme not in {"http", "https"}:
+                return True
             if parsed.username is not None or parsed.password is not None:
                 return True
             if host == "localhost":

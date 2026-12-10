@@ -3,15 +3,35 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import shlex
 from datetime import datetime, timezone
 from typing import Optional, Tuple
 
+from strict_mode import parse_json
+
+MAX_FILE_READ_BYTES = 1_048_576
+
+
+def _read_bounded_regular_file(path: str, limit: int = MAX_FILE_READ_BYTES) -> str:
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags)
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError("target must be a regular file")
+        if info.st_size > limit:
+            raise ValueError("target exceeds byte limit")
+        data = stream.read(limit + 1)
+        if len(data) > limit:
+            raise ValueError("target exceeds byte limit")
+    return data.decode("utf-8")
+
+
 def load_canon(path: str) -> dict:
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
+    return parse_json(_read_bounded_regular_file(path))
 
 ALLOWED_COMMANDS = {("ufw", "status"): ("/usr/sbin/ufw", "status"), ("sshd", "-T"): ("/usr/sbin/sshd", "-T")}
 
@@ -51,8 +71,7 @@ def check_file_exists(rule: dict) -> bool:
 def check_file_regex(rule: dict) -> bool:
     path = rule["path"]
     pattern = rule["pattern"]
-    with open(path, "r", encoding="utf-8") as f:
-        content = f.read()
+    content = _read_bounded_regular_file(path)
     return re.search(pattern, content, re.MULTILINE) is not None
 
 def check_command_contains(rule: dict) -> Optional[bool]:

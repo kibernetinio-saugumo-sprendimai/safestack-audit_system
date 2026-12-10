@@ -25,9 +25,30 @@ generated_code/
 runtime/quarantine/
 !runtime/quarantine/golden/
 
-# Environment
+# Environment & Secrets (NEVER commit keys, tokens, or env files)
 .env
+.env.*
+!.env.example
 *.key
+*.pem
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.secret
+*.secrets
+*api_key*
+*apikey*
+*.sig.json
+
+# Test / Cache / Editor artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+*.swp
+*.swo
+*.bak
 
 # OS
 .DS_Store

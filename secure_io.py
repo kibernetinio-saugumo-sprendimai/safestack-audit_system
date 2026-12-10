@@ -63,6 +63,8 @@ def read_regular(root, relative, limit):
 
 
 def read_regular_fd(parent, name, limit):
+    if limit < 0:
+        raise ValueError("source exceeds byte limit")
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
     fd = os.open(name, flags, dir_fd=parent)
     with os.fdopen(fd, "rb") as stream:

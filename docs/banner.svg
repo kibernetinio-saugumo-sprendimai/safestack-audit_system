@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" role="img" aria-label="SafeStack Sovereign Governance Kernel Banner">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1220"/>
+      <stop offset="55%" stop-color="#111C33"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="shieldFill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1E293B" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="280" rx="16" fill="url(#bg)"/>
+  <rect width="1200" height="280" rx="16" fill="url(#grid)" opacity="0.55"/>
+  <rect x="1" y="1" width="1198" height="278" rx="15" fill="none" stroke="#1E3A5F" stroke-width="1.5"/>
+
+  <!-- Subtle Glow -->
+  <circle cx="155" cy="140" r="110" fill="#0EA5E9" opacity="0.10"/>
+  <circle cx="1060" cy="60" r="120" fill="#10B981" opacity="0.08"/>
+
+  <!-- Shield Emblem -->
+  <g transform="translate(88, 62)">
+    <path d="M68 8 L126 30 L126 82 C126 122 99 148 68 160 C37 148 10 122 10 82 L10 30 Z"
+          fill="url(#shieldFill)" stroke="url(#accent)" stroke-width="3.5"/>
+    <path d="M68 24 L112 41 L112 80 C112 110 92 131 68 141 C44 131 24 110 24 80 L24 41 Z"
+          fill="none" stroke="#38BDF8" stroke-width="1.2" opacity="0.45"/>
+    <!-- Lock / Check Vector -->
+    <rect x="50" y="76" width="36" height="28" rx="5" fill="#0EA5E9" opacity="0.20" stroke="#38BDF8" stroke-width="2.2"/>
+    <path d="M57 76 V66 C57 59 62 54 68 54 C74 54 79 59 79 66 V76" fill="none" stroke="#22D3EE" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M61 90 L66 95 L76 84" fill="none" stroke="#10B981" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Title & Subtitle -->
+  <text x="260" y="114" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+        font-size="48" font-weight="800" fill="#F8FAFC" letter-spacing="-0.5">
+    SafeStack
+  </text>
+  <text x="518" y="114" font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+        font-size="16" font-weight="700" fill="#38BDF8">
+    v2.0.0
+  </text>
+  <text x="260" y="152" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+        font-size="21" font-weight="500" fill="#94A3B8">
+    Sovereign Governance Kernel &amp; Fail-Closed Local Code Audit System
+  </text>
+
+  <!-- Capability Pills -->
+  <g transform="translate(260, 182)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600">
+    <rect x="0" y="0" width="168" height="32" rx="8" fill="#0F2942" stroke="#38BDF8" stroke-width="1"/>
+    <text x="84" y="21" text-anchor="middle" fill="#7DD3FC">POSIX O_NOFOLLOW</text>
+
+    <rect x="182" y="0" width="166" height="32" rx="8" fill="#0C2E2B" stroke="#10B981" stroke-width="1"/>
+    <text x="265" y="21" text-anchor="middle" fill="#6EE7B7">FAIL-CLOSED GRAPH</text>
+
+    <rect x="362" y="0" width="178" height="32" rx="8" fill="#1E1B4B" stroke="#818CF8" stroke-width="1"/>
+    <text x="451" y="21" text-anchor="middle" fill="#C7D2FE">ED25519 KEY REGISTRY</text>
+
+    <rect x="554" y="0" width="162" height="32" rx="8" fill="#2A1C12" stroke="#F59E0B" stroke-width="1"/>
+    <text x="635" y="21" text-anchor="middle" fill="#FCD34D">LOCAL OLLAMA ONLY</text>
+  </g>
+</svg>

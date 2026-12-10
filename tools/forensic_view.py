@@ -1,10 +1,16 @@
 """Display the newest private quarantine records to the local operator."""
 import json
 import os
+import sys
 from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
 import secure_io
 from secure_io import read_regular
+from strict_mode import parse_json
 
 
 def view_latest_evidence():
@@ -21,7 +27,7 @@ def view_latest_evidence():
     for path in candidates[:3]:
         try:
             relative = path.relative_to(secure_io.RUNTIME_ROOT).as_posix()
-            data = json.loads(read_regular(secure_io.RUNTIME_ROOT, relative, 2_100_000))
+            data = parse_json(read_regular(secure_io.RUNTIME_ROOT, relative, 2_100_000))
             if not isinstance(data, dict):
                 continue
             count += 1

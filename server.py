@@ -20,14 +20,35 @@ except ImportError as error:
 MAX_REQUEST_BYTES = 65_536
 
 
+SECURITY_HEADERS = (
+    (b"x-content-type-options", b"nosniff"),
+    (b"x-frame-options", b"DENY"),
+    (b"cache-control", b"no-store"),
+)
+
+
 class AuditBodyLimit:
-    """Bound actual streamed bytes before FastAPI buffers or parses JSON."""
+    """Bound actual streamed bytes before FastAPI buffers or parses JSON and attach security headers."""
     def __init__(self, app):
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or scope.get("path") != "/ask" or scope.get("method") != "POST":
+        if scope["type"] != "http":
             return await self.app(scope, receive, send)
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers", []))
+                existing = {name.lower() for name, _ in headers}
+                for name, value in SECURITY_HEADERS:
+                    if name not in existing:
+                        headers.append((name, value))
+                message = {**message, "headers": headers}
+            await send(message)
+
+        if scope.get("method") not in {"POST", "PUT", "PATCH"}:
+            return await self.app(scope, receive, send_with_headers)
+
         chunks = []
         total = 0
         while True:
@@ -37,7 +58,9 @@ class AuditBodyLimit:
             chunk = message.get("body", b"")
             total += len(chunk)
             if total > MAX_REQUEST_BYTES:
-                return await JSONResponse({"detail": "request body too large"}, status_code=413)(scope, receive, send)
+                return await JSONResponse({"detail": "request body too large"}, status_code=413)(
+                    scope, receive, send_with_headers
+                )
             chunks.append(chunk)
             if not message.get("more_body", False):
                 break
@@ -51,7 +74,7 @@ class AuditBodyLimit:
                 return {"type": "http.request", "body": body, "more_body": False}
             return await receive()
 
-        await self.app(scope, replay, send)
+        await self.app(scope, replay, send_with_headers)
 
 
 server = FastAPI(title="SafeStack AI Agents API")

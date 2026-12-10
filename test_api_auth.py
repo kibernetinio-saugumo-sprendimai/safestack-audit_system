@@ -42,6 +42,19 @@ class ApiSecurityTests(unittest.TestCase):
                 server._audit_slot.release()
         self.assertEqual(response.status_code, 429)
 
+    def test_security_headers_are_attached(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers.get("x-content-type-options"), "nosniff")
+        self.assertEqual(response.headers.get("x-frame-options"), "DENY")
+        self.assertEqual(response.headers.get("cache-control"), "no-store")
+
+    def test_body_limit_applies_to_trailing_slash_paths(self):
+        with patch.dict(os.environ, {"SAFESTACK_API_KEY": "real-secret"}):
+            response = self.client.post("/ask/", json={"task": "audit x", "pad": "a" * server.MAX_REQUEST_BYTES},
+                                        headers={"X-API-Key": "real-secret"})
+        self.assertEqual(response.status_code, 413)
+
 
 if __name__ == "__main__":
     unittest.main()

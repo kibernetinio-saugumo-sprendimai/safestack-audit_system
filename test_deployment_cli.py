@@ -89,6 +89,19 @@ class DeploymentCliTests(unittest.TestCase):
             self.assertEqual(exit_code.exception.code, 0)
             self.assertIn("all configured deployment checks passed", stdout.getvalue())
 
+    def test_bundled_canon_is_valid(self):
+        from pathlib import Path
+        canon_path = Path(__file__).with_name("SAFESTACK_CANON_DEPLOYMENT.json")
+        checks = audit_tool.validate_canon(audit_tool.load_canon(str(canon_path)))
+        self.assertGreaterEqual(len(checks), 5)
+
+    def test_file_regex_rejects_fifo_without_blocking(self):
+        import os
+        with tempfile.TemporaryDirectory() as temporary:
+            fifo = os.path.join(temporary, "pipe.conf")
+            os.mkfifo(fifo)
+            self.assertFalse(audit_tool.run_check({"type": "file_regex", "path": fifo, "pattern": "x"}))
+
 
 if __name__ == "__main__":
     unittest.main()

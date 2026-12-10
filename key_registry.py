@@ -74,29 +74,46 @@ def _public_bytes(key: Ed25519PublicKey) -> bytes:
     return key.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
 
 
+def _read_exact_key_bytes(path: Path, expected_len: int, error_message: str) -> bytes:
+    target = path.expanduser()
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(target, flags)
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError(error_message)
+        if info.st_size != expected_len:
+            raise ValueError(error_message)
+        raw = stream.read(expected_len + 1)
+    if len(raw) != expected_len:
+        raise ValueError(error_message)
+    return raw
+
+
 def _read_private(path: Path) -> Ed25519PrivateKey:
-    raw = path.expanduser().read_bytes()
-    if len(raw) != 32:
-        raise ValueError(f"private key must be exactly 32 raw bytes: {path}")
+    raw = _read_exact_key_bytes(path, 32, f"private key must be exactly 32 raw bytes: {path}")
     return Ed25519PrivateKey.from_private_bytes(raw)
 
 
 def _write_secret(path: Path, data: bytes) -> None:
     path = path.expanduser()
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-    fd = os.open(path, flags, 0o600)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    fd: int | None = os.open(path, flags, 0o600)
     try:
-        with os.fdopen(fd, "wb") as handle:
+        handle = os.fdopen(fd, "wb")
+        fd = None
+        with handle:
+            os.fchmod(handle.fileno(), stat.S_IRUSR | stat.S_IWUSR)
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
-        os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
     except Exception:
-        try:
-            os.close(fd)
-        except OSError:
-            pass
+        if fd is not None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
         raise
 
 
@@ -104,10 +121,13 @@ def _write_public(path: Path, data: dict[str, Any], *, exclusive: bool = False) 
     path = path.expanduser()
     path.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
     payload = (canonical_json(data) + "\n").encode("utf-8")
+    fd: int | None
     fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=str(path.parent))
     try:
         os.fchmod(fd, 0o644)
-        with os.fdopen(fd, "wb") as handle:
+        handle = os.fdopen(fd, "wb")
+        fd = None
+        with handle:
             handle.write(payload)
             handle.flush()
             os.fsync(handle.fileno())
@@ -117,10 +137,11 @@ def _write_public(path: Path, data: dict[str, Any], *, exclusive: bool = False) 
         else:
             os.replace(temporary, path)
     except Exception:
-        try:
-            os.close(fd)
-        except OSError:
-            pass
+        if fd is not None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
         try:
             os.unlink(temporary)
         except OSError:
@@ -129,16 +150,14 @@ def _write_public(path: Path, data: dict[str, Any], *, exclusive: bool = False) 
 
 
 def _read_public(path: Path) -> bytes:
-    raw = path.expanduser().read_bytes()
-    if len(raw) != 32:
-        raise ValueError("trusted root must be exactly 32 raw public-key bytes")
-    return raw
+    return _read_exact_key_bytes(path, 32, "trusted root must be exactly 32 raw public-key bytes")
 
 
 def _write_root_public(path: Path, data: bytes) -> None:
     path = path.expanduser()
     path.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o644)
     with os.fdopen(fd, "wb") as handle:
         handle.write(data)
         handle.flush()
@@ -237,11 +256,14 @@ def verify_artifact(registry: dict[str, Any], signature: dict[str, str], artifac
         raise ValueError("invalid artifact signature schema")
     if signature.get("registry_id") != registry.get("registry_id"):
         raise ValueError("signature belongs to another registry")
-    entry = registry["projects"].get(signature.get("project_id"))
+    project_id = signature.get("project_id")
+    if not isinstance(project_id, str) or not project_id:
+        raise ValueError("invalid project id")
+    entry = registry["projects"].get(project_id)
     if not entry or entry.get("status") != ACTIVE:
         raise ValueError("project key is missing or revoked")
     Ed25519PublicKey.from_public_bytes(_unb64(entry["public_key"])).verify(
-        _unb64(signature.get("signature")), _artifact_message(registry["registry_id"], signature["project_id"], artifact))
+        _unb64(signature.get("signature")), _artifact_message(registry["registry_id"], project_id, artifact))
 
 
 def _load(path: Path) -> dict[str, Any]:

@@ -41,6 +41,26 @@ class ProtocolTests(unittest.TestCase):
         digest = hashlib.sha256(("0" * 64 + "|" + content).encode()).hexdigest()
         self.assertTrue(verify_chain([{"content": content, "hash": digest}])["trusted_chain_valid"])
 
+    def test_airgap_rejects_non_http_schemes_even_on_loopback(self):
+        for url in ("ftp://localhost/data", "ssh://127.0.0.1/cmd", "file:///etc/passwd"):
+            payload = canonical_json({"agent": "test", "status": "pass", "findings": [], "note": url})
+            result = validate_output(payload)
+            self.assertEqual(result["status"], "invalid")
+            self.assertIn("AIRGAP_VIOLATION", result["reason"])
+
+    def test_path_guard_covers_all_core_modules_case_variants_and_cwd_changes(self):
+        import path_guard
+        for target in ("secure_io.py", "key_registry.py", "audit_tool.py", "APP.PY", "Governance/hacked.md", "SHA256SUMS"):
+            self.assertTrue(path_guard.is_protected(target), target)
+        with tempfile.TemporaryDirectory() as other_dir:
+            previous = os.getcwd()
+            try:
+                os.chdir(other_dir)
+                self.assertTrue(path_guard.is_protected("app.py"))
+                self.assertTrue(path_guard.is_protected(str(path_guard.APP_ROOT / "secure_io.py")))
+            finally:
+                os.chdir(previous)
+
 
 class FilesystemBoundaryTests(unittest.TestCase):
     def setUp(self):

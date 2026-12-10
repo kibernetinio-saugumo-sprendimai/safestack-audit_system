@@ -1,36 +1,50 @@
-import os
 from pathlib import Path
 
-PROTECTED_ZONES = [
+APP_ROOT = Path(__file__).resolve().parent
+
+PROTECTED_ZONES = (
     "governance/",
+    "tools/",
+    ".github/",
     "strict_mode.py",
     "app.py",
     "quarantine_engine.py",
     "canonical_serializer.py",
     "path_guard.py",
-    "server.py"
-]
+    "server.py",
+    "secure_io.py",
+    "key_registry.py",
+    "audit_tool.py",
+    "SAFESTACK_CANON_DEPLOYMENT.json",
+    "SHA256SUMS",
+)
+
 
 def is_protected(file_path: str) -> bool:
     """Checks if the target file path is in a protected zone."""
-    abs_target = Path(file_path).resolve()
-    
-    # Root of the project for resolve context
-    project_root = Path(".").resolve()
-    
+    candidate = Path(file_path)
+    if not candidate.is_absolute():
+        candidate = APP_ROOT / candidate
+    abs_target = candidate.resolve()
+
     try:
-        relative_target = abs_target.relative_to(project_root)
+        relative_target = abs_target.relative_to(APP_ROOT)
     except ValueError:
         # Outside project root is also forbidden for agents
         return True
 
-    path_str = str(relative_target).replace("\\", "/")
-    
+    path_str = relative_target.as_posix().casefold()
+
     for zone in PROTECTED_ZONES:
-        if path_str.startswith(zone) or path_str == zone.rstrip("/"):
+        norm_zone = zone.casefold()
+        if norm_zone.endswith("/"):
+            if path_str.startswith(norm_zone) or path_str == norm_zone.rstrip("/"):
+                return True
+        elif path_str == norm_zone:
             return True
-            
+
     return False
+
 
 def validate_write_attempt(target_file: str):
     """Hard enforcement for write attempts."""

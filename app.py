@@ -181,8 +181,12 @@ def discoverer(state):
     base = {**state, "runtime_id": run_id, "session_id": run_id}
     if not sources:
         return {**lockdown(base), "runtime_id": run_id, "session_id": run_id}
+    try:
+        resolved_path = str(resolve_project_path(path))
+    except (OSError, ValueError):
+        return {**lockdown(base), "runtime_id": run_id, "session_id": run_id}
     message = "DISCOVERER: Loaded " + ", ".join(sources)
-    return record(state, message, project_path=str(resolve_project_path(path)),
+    return record(state, message, project_path=resolved_path,
                   project_context=context, source_files=sources, memories="Long-term memory disabled.",
                   runtime_id=run_id, session_id=run_id, current_state="AUDITING",
                   trust_level="UNTRUSTED", lifecycle_stage="CREATED", decisions={}, patches=[], artifact_paths={})
