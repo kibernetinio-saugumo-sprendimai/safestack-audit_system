@@ -4,6 +4,8 @@
 
 # SafeStack: Sovereign Governance Kernel (`v2.0.0`)
 
+> **Release status:** `TECHNICAL_PREVIEW` (internal verified core) — see [`LICENSE`](LICENSE) and [`SECURITY.md`](SECURITY.md). Internal audit reports and golden hash registries document internal integrity checks and do **not** constitute an independent third-party security certification.
+
 SafeStack is a local, model-assisted code audit system for Python and Bash projects on POSIX systems. It reads source code under a configured audit root using directory-relative, no-follow (`O_NOFOLLOW`) filesystem operations, analyzes it via a local Ollama service, and writes draft findings and proposed replacement files for human review. **It never modifies or deploys changes to the audited project.**
 
 ---
